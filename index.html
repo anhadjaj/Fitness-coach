@@ -1,412 +1,3 @@
-<!-- <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Fitness Coach Pro</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-        .gradient-bg { background: linear-gradient(135deg, #1f2937, #111827); }
-        .video-container {
-            position: relative;
-            width: 640px;
-            height: 480px;
-            border-radius: 1rem;
-            overflow: hidden;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-        }
-        #webcam { width: 100%; height: 100%; transform: scaleX(-1); object-fit: cover; }
-        #output_canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: scaleX(-1); }
-        .info-card { background-color: rgba(31, 41, 55, 0.8); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
-        .styled-btn {
-            padding: 0.5rem; border-radius: 0.5rem; font-weight: 600; transition: all 0.2s; border: 2px solid transparent; flex-grow: 1; text-align: center;
-        }
-        .styled-btn:not(.bg-blue-600) { background-color: rgba(255, 255, 255, 0.1); }
-        .styled-btn:hover:not(.bg-blue-600) { border-color: #3b82f6; }
-        .input-number {
-            background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.2); border-radius: 0.5rem; text-align: center; font-weight: bold; color: white; width: 100%;
-        }
-        #pose-guide svg { width: 100px; height: 100px; }
-        #break-timer-overlay { backdrop-filter: blur(8px); }
-    </style>
-</head>
-<body class="gradient-bg text-white flex items-center justify-center min-h-screen p-4">
-
-    <div class="max-w-7xl w-full flex flex-col lg:flex-row items-center justify-center gap-8">
-        
-        <div class="flex flex-col items-center gap-4 order-2 lg:order-1 w-full max-w-[640px]">
-            <div class="video-container">
-                <video id="webcam" autoplay playsinline></video>
-                <canvas id="output_canvas"></canvas>
-                <div id="break-timer-overlay" class="absolute inset-0 bg-gray-900 bg-opacity-70 flex-col justify-center items-center z-10 hidden">
-                    <h3 class="text-2xl font-bold text-blue-400">BREAK TIME</h3>
-                    <p id="break-timer" class="text-8xl font-bold">30</p>
-                </div>
-            </div>
-            <button id="startButton" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-transform transform hover:scale-105 shadow-lg w-full">
-                Start AI Coach
-            </button>
-        </div>
-
-        <div class="w-full lg:w-2/5 space-y-3 order-1 lg:order-2">
-            <div class="text-center lg:text-left">
-                <h1 class="text-4xl font-bold">AI Fitness Coach Pro</h1>
-                <p class="text-gray-400 mt-1">Plan your workout and let our AI track you.</p>
-            </div>
-            
-            <div class="info-card p-3 rounded-2xl">
-                <h3 class="text-lg font-semibold text-center mb-2">1. Choose Your Exercise</h3>
-                <div class="flex flex-wrap justify-center gap-2">
-                    <button data-exercise="bicep_curls" class="styled-btn">Curls</button>
-                    <button data-exercise="squats" class="styled-btn">Squats</button>
-                    <button data-exercise="sit_ups" class="styled-btn">Sit-ups</button>
-                    <button data-exercise="push_ups" class="styled-btn">Push-ups</button>
-                    <button data-exercise="lateral_raises" class="styled-btn">Lat Raises</button>
-                    <button data-exercise="high_knees" class="styled-btn">High Knees</button>
-                    <button data-exercise="jumping_jacks" class="styled-btn">Jumping Jacks</button>
-                </div>
-            </div>
-
-            <div id="limb-selection-panel" class="info-card p-3 rounded-2xl hidden">
-                <h3 class="text-lg font-semibold text-center mb-2">2. Choose Side</h3>
-                <div class="flex justify-center gap-2">
-                    <button data-limb="left" class="styled-btn bg-blue-600">Left</button>
-                    <button data-limb="right" class="styled-btn">Right</button>
-                    <button data-limb="both" class="styled-btn">Both</button>
-                </div>
-            </div>
-
-            <div class="info-card p-3 rounded-2xl">
-                 <h3 class="text-lg font-semibold text-center mb-2">3. Set Your Plan</h3>
-                 <div class="grid grid-cols-3 gap-3 text-center">
-                     <div><label for="reps-input" class="font-semibold">Reps</label><input type="number" id="reps-input" value="10" class="input-number p-2 mt-1"></div>
-                     <div><label for="sets-input" class="font-semibold">Sets</label><input type="number" id="sets-input" value="3" class="input-number p-2 mt-1"></div>
-                     <div><label for="break-input" class="font-semibold">Break (s)</label><input type="number" id="break-input" value="30" class="input-number p-2 mt-1"></div>
-                 </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-3">
-                <div class="info-card p-4 rounded-2xl text-center"><p class="text-gray-400">REPS</p><p id="rep-counter" class="text-5xl font-bold">0</p></div>
-                <div class="info-card p-4 rounded-2xl text-center"><p class="text-gray-400">SETS</p><p id="set-counter" class="text-5xl font-bold">0</p></div>
-                <div class="info-card p-4 rounded-2xl text-center"><p class="text-gray-400">STAGE</p><p id="stage" class="text-2xl pt-2 font-bold">-</p></div>
-            </div>
-
-            <div class="info-card p-4 rounded-2xl text-center"><p class="text-gray-400">FEEDBACK</p><p id="feedback" class="text-xl font-semibold mt-1 h-6">Select an exercise</p></div>
-            <div class="info-card p-3 rounded-2xl"><h3 class="text-lg font-semibold text-center mb-2">Pose Guide</h3><div id="pose-guide" class="flex justify-center items-center h-28"></div></div>
-        </div>
-    </div>
-
-<script type="module">
-    // --- DOM Elements ---
-    const videoElement = document.getElementById('webcam');
-    const canvasElement = document.getElementById('output_canvas');
-    const canvasCtx = canvasElement.getContext('2d');
-    const startButton = document.getElementById('startButton');
-    const exerciseButtons = document.querySelectorAll('[data-exercise]');
-    const limbButtons = document.querySelectorAll('[data-limb]');
-    const limbSelectionPanel = document.getElementById('limb-selection-panel');
-    const repsInput = document.getElementById('reps-input');
-    const setsInput = document.getElementById('sets-input');
-    const breakInput = document.getElementById('break-input');
-    const repCounterElement = document.getElementById('rep-counter');
-    const setCounterElement = document.getElementById('set-counter');
-    const feedbackElement = document.getElementById('feedback');
-    const stageElement = document.getElementById('stage');
-    const poseGuideElement = document.getElementById('pose-guide');
-    const breakTimerOverlay = document.getElementById('break-timer-overlay');
-    const breakTimerElement = document.getElementById('break-timer');
-
-    // --- State Variables ---
-    let repCounter = 0, setCounter = 0;
-    let stage = 'START', leftStage = 'START', rightStage = 'START';
-    let feedbackMessage = 'Select an exercise';
-    let currentExercise = 'bicep_curls';
-    let limbSelection = 'left';
-    let isBreakTime = false;
-    let camera = null;
-
-    const poseGuideSVGs = {
-        bicep_curls: `<svg viewBox="0 0 100 100"><g stroke="white" stroke-width="3" fill="none" stroke-linecap="round"><path d="M50 25 v50 M50 50 L35 50" /><circle cx="50" cy="20" r="5" /><path stroke-dasharray="4" opacity="0.6" d="M35 50 C 25 50, 25 35, 35 35 L 50 35" /><path d="M45 40 L50 35 L45 30" fill="none" opacity="0.6" /></g></svg>`,
-        squats: `<svg viewBox="0 0 100 100"><g stroke="white" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="50" cy="20" r="5"/><path d="M50 25 V 50 L 35 65 M50 50 L 65 65"/><path stroke-dasharray="4" opacity="0.6" d="M35 65 V 80 M65 65 V 80"/><path d="M50 55 L 50 75 M45 70 L50 75 L55 70" opacity="0.6" /></g></svg>`,
-        sit_ups: `<svg viewBox="0 0 100 100"><g stroke="white" stroke-width="3" fill="none" stroke-linecap="round"><path d="M20 80 H 80 M30 80 L 45 65 M70 80 L55 65"/><path stroke-dasharray="4" opacity="0.6" d="M45 65 A 20 20 0 0 1 65 45" /><circle cx="68" cy="42" r="5" opacity="0.6"/><path d="M60 55 L 65 50 L 70 55" opacity="0.6" /></g></svg>`,
-        push_ups: `<svg viewBox="0 0 100 100"><g stroke="white" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="50" cy="35" r="5"/><path d="M20 60 H 80 M30 60 L 50 40 L 70 60" /><path stroke-dasharray="4" opacity="0.6" d="M50 40 V 55" /><path d="M45 50 L 50 55 L 55 50" opacity="0.6" /></g></svg>`,
-        lateral_raises: `<svg viewBox="0 0 100 100"><g stroke="white" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="50" cy="20" r="5"/><path d="M50 25 V 50 M50 50 L 35 50 M50 50 L 65 50"/><path stroke-dasharray="4" opacity="0.6" d="M35 50 L 25 35 M65 50 L 75 35" /><path d="M30 45 L 25 35 L 35 35" opacity="0.6" /><path d="M70 45 L 75 35 L 65 35" opacity="0.6" /></g></svg>`,
-        high_knees: `<svg viewBox="0 0 100 100"><g stroke="white" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="50" cy="20" r="5"/><path d="M50 25 V 55 L 35 75 M50 55 L 65 55" /><path stroke-dasharray="4" opacity="0.6" d="M65 55 L 65 75"/><path d="M40 60 L 35 55 L 30 60" opacity="0.6"/></g></svg>`,
-        jumping_jacks: `<svg viewBox="0 0 100 100"><g stroke="white" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="50" cy="25" r="5" /><path d="M50 30 V 60 M50 60 L 40 80 M50 60 L 60 80 M50 45 L 40 45 M50 45 L 60 45" /><path stroke-dasharray="4" opacity="0.6" d="M40 80 L 20 70 M60 80 L 80 70 M40 45 L 30 20 M60 45 L 70 20" /></g></svg>`,
-    };
-    
-    function calculateAngle(a, b, c) {
-        if(!a || !b || !c) return 0;
-        const radians = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(a.y - b.y, a.x - b.x);
-        let angle = Math.abs(radians * 180.0 / Math.PI);
-        if (angle > 180.0) angle = 360 - angle;
-        return angle;
-    }
-
-    function updateUI() {
-        repCounterElement.textContent = repCounter;
-        setCounterElement.textContent = setCounter;
-        feedbackElement.textContent = feedbackMessage;
-        stageElement.textContent = stage;
-    }
-
-    function resetWorkoutState() {
-        repCounter = 0; setCounter = 0;
-        stage = 'START'; leftStage = 'START'; rightStage = 'START';
-        feedbackMessage = 'Get into position';
-        breakTimerOverlay.style.display = 'none'; // Use style to control display with backdrop-filter
-        updateUI();
-    }
-    
-    function startBreak() {
-        isBreakTime = true;
-        let breakDuration = parseInt(breakInput.value);
-        breakTimerElement.textContent = breakDuration;
-        breakTimerOverlay.style.display = 'flex';
-        
-        const interval = setInterval(() => {
-            breakDuration--;
-            breakTimerElement.textContent = breakDuration;
-            if (breakDuration <= 0) {
-                clearInterval(interval);
-                breakTimerOverlay.style.display = 'none';
-                isBreakTime = false;
-                repCounter = 0;
-                stage = 'START'; leftStage = 'START'; rightStage = 'START';
-                feedbackMessage = `Start Set #${setCounter + 1}`;
-                updateUI();
-            }
-        }, 1000);
-    }
-    
-    function checkSetCompletion() {
-        if (repCounter >= parseInt(repsInput.value)) {
-            setCounter++;
-            if (setCounter >= parseInt(setsInput.value)) {
-                feedbackMessage = "Workout Complete!";
-                updateUI();
-                if (camera) {
-                    camera.stop();
-                    camera = null;
-                }
-                startButton.textContent = 'Start AI Coach';
-            } else {
-                startBreak();
-            }
-        }
-    }
-
-    // --- Exercise Handlers ---
-    function handleBicepCurls(lm) {
-        const landmarks = {
-            left: { s: lm[11], e: lm[13], w: lm[15] },
-            right: { s: lm[12], e: lm[14], w: lm[16] }
-        };
-
-        const processLimb = (limb, limbName) => {
-            if(limb.s.visibility < 0.8 || limb.e.visibility < 0.8 || limb.w.visibility < 0.8) {
-                feedbackMessage = `Keep ${limbName} arm visible`; return false;
-            }
-            const angle = calculateAngle(limb.s, limb.e, limb.w);
-            const currentStage = limbName === 'left' ? leftStage : rightStage;
-            let newStage = currentStage;
-            
-            if (angle > 160) newStage = 'DOWN';
-            if (angle < 45 && currentStage === 'DOWN') {
-                if (limbSelection !== 'both') {
-                    repCounter++;
-                    feedbackMessage = 'Good Rep!';
-                    checkSetCompletion();
-                }
-                newStage = 'UP';
-            }
-            if (limbName === 'left') leftStage = newStage; else rightStage = newStage;
-            return newStage === 'UP';
-        };
-
-        let leftDone = false, rightDone = false;
-        if(limbSelection === 'left' || limbSelection === 'both') leftDone = processLimb(landmarks.left, 'left');
-        if(limbSelection === 'right' || limbSelection === 'both') rightDone = processLimb(landmarks.right, 'right');
-        
-        if(limbSelection === 'both' && leftDone && rightDone) {
-            repCounter++;
-            feedbackMessage = 'Good Rep!';
-            leftStage = 'RESET'; rightStage = 'RESET'; // Prevent double counting
-            checkSetCompletion();
-        }
-        stage = limbSelection === 'left' ? leftStage : rightStage; // For simple UI display
-    }
-
-    function handleLateralRaises(lm) {
-        const landmarks = {
-            left: { s: lm[11], e: lm[13], h: lm[23] },
-            right: { s: lm[12], e: lm[14], h: lm[24] }
-        };
-
-        const processLimb = (limb, limbName) => {
-            if(limb.s.visibility < 0.8 || limb.e.visibility < 0.8 || limb.h.visibility < 0.8) {
-                feedbackMessage = `Keep ${limbName} side visible`; return false;
-            }
-            const angle = calculateAngle(limb.h, limb.s, limb.e);
-            const currentStage = limbName === 'left' ? leftStage : rightStage;
-            let newStage = currentStage;
-
-            if (angle < 30) newStage = 'DOWN';
-            if (angle > 80 && currentStage === 'DOWN') {
-                if (limbSelection !== 'both') {
-                    repCounter++;
-                    feedbackMessage = 'Good Raise!';
-                    checkSetCompletion();
-                }
-                newStage = 'UP';
-            }
-            if (limbName === 'left') leftStage = newStage; else rightStage = newStage;
-            return newStage === 'UP';
-        };
-        
-        let leftDone = false, rightDone = false;
-        if(limbSelection === 'left' || limbSelection === 'both') leftDone = processLimb(landmarks.left, 'left');
-        if(limbSelection === 'right' || limbSelection === 'both') rightDone = processLimb(landmarks.right, 'right');
-
-        if(limbSelection === 'both' && leftDone && rightDone) {
-            repCounter++;
-            feedbackMessage = 'Good Raise!';
-            leftStage = 'RESET'; rightStage = 'RESET';
-            checkSetCompletion();
-        }
-        stage = limbSelection === 'left' ? leftStage : rightStage;
-    }
-    
-    function handleSquats(lm) {
-        const h = lm[23], k = lm[25], a = lm[27];
-        if(h.visibility < 0.8 || k.visibility < 0.8 || a.visibility < 0.8) { feedbackMessage = "Keep left leg visible"; return; }
-        const angle = calculateAngle(h, k, a);
-        if (angle > 160) stage = 'UP';
-        if (angle < 90 && stage === 'UP') { stage = 'DOWN'; repCounter++; feedbackMessage = 'Good Squat!'; checkSetCompletion(); }
-    }
-    function handlePushUps(lm) {
-        const s = lm[11], e = lm[13], w = lm[15];
-        if(s.visibility < 0.8 || e.visibility < 0.8 || w.visibility < 0.8) { feedbackMessage = "Keep left arm visible"; return; }
-        const angle = calculateAngle(s, e, w);
-        if (angle > 160) stage = 'UP';
-        if (angle < 90 && stage === 'UP') { stage = 'DOWN'; repCounter++; feedbackMessage = 'Good Push-up!'; checkSetCompletion(); }
-    }
-    function handleSitUps(lm) {
-        const s = lm[11], h = lm[23], k = lm[25];
-        if(s.visibility < 0.8 || h.visibility < 0.8 || k.visibility < 0.8) { feedbackMessage = "Position your left side to cam"; return; }
-        const angle = calculateAngle(s, h, k);
-        if (angle > 150) stage = 'DOWN';
-        if (angle < 80 && stage === 'DOWN') { stage = 'UP'; repCounter++; feedbackMessage = 'Good Sit-up!'; checkSetCompletion(); }
-    }
-    function handleHighKnees(lm) {
-        const lk = lm[25], lh = lm[23], rk = lm[26], rh = lm[24];
-        if(lk.visibility < 0.8 || lh.visibility < 0.8 || rk.visibility < 0.8 || rh.visibility < 0.8) { feedbackMessage = "Face the camera"; return; }
-        if (stage === 'START' || stage === 'RIGHT_UP') { if (lk.y < lh.y) stage = 'LEFT_UP'; }
-        if (stage === 'LEFT_UP') { if (rk.y < rh.y) { stage = 'RIGHT_UP'; repCounter++; feedbackMessage = "Good!"; checkSetCompletion(); } }
-    }
-    function handleJumpingJacks(lm) {
-        const lw = lm[15], rw = lm[16], ls = lm[11], rs = lm[12], la = lm[27], ra = lm[28];
-        if(lw.visibility < 0.5 || rw.visibility < 0.5 || la.visibility < 0.5 || ra.visibility < 0.5) { feedbackMessage = "Face cam, be fully visible"; return; }
-        const wristsAboveShoulders = lw.y < ls.y && rw.y < rs.y;
-        const anklesApart = Math.abs(la.x - ra.x) > Math.abs(ls.x - rs.x) * 0.8;
-        if (!wristsAboveShoulders && !anklesApart) stage = 'IN';
-        if (wristsAboveShoulders && anklesApart && stage === 'IN') { stage = 'OUT'; repCounter++; feedbackMessage = 'Good Jack!'; checkSetCompletion(); }
-    }
-
-    // --- Main Logic ---
-    const pose = new Pose({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`});
-    pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
-    
-    function onResults(results) {
-        if (isBreakTime || !camera) return;
-        canvasCtx.save();
-        canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
-        if (results.poseLandmarks) {
-            drawConnectors(canvasCtx, results.poseLandmarks, POSE_CONNECTIONS, { color: '#00B8FF', lineWidth: 2 });
-            drawLandmarks(canvasCtx, results.poseLandmarks, { color: '#FF00A2', lineWidth: 1, radius: 3 });
-            const handler = {
-                bicep_curls: handleBicepCurls, squats: handleSquats, sit_ups: handleSitUps,
-                push_ups: handlePushUps, lateral_raises: handleLateralRaises, high_knees: handleHighKnees,
-                jumping_jacks: handleJumpingJacks
-            }[currentExercise];
-            if(handler) handler(results.poseLandmarks);
-        } else { feedbackMessage = 'No person detected'; }
-        updateUI();
-        canvasCtx.restore();
-    }
-    pose.onResults(onResults);
-
-    // --- Event Listeners ---
-    startButton.addEventListener('click', async () => {
-        if (camera) {
-            camera.stop(); camera = null; startButton.textContent = 'Start AI Coach'; feedbackElement.textContent = 'Coach is paused.';
-        } else {
-            resetWorkoutState();
-            startButton.textContent = 'Starting...'; startButton.disabled = true;
-            camera = new Camera(videoElement, {
-                onFrame: async () => {
-                    canvasElement.width = videoElement.videoWidth;
-                    canvasElement.height = videoElement.videoHeight;
-                    await pose.send({image: videoElement})
-                },
-                width: 640, height: 480
-            });
-            await camera.start();
-            startButton.textContent = 'Stop AI Coach'; startButton.disabled = false;
-        }
-    });
-
-    exerciseButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (camera) return;
-            currentExercise = btn.dataset.exercise;
-            resetWorkoutState();
-            exerciseButtons.forEach(b => b.classList.remove('bg-blue-600'));
-            btn.classList.add('bg-blue-600');
-            poseGuideElement.innerHTML = poseGuideSVGs[currentExercise] || '';
-
-            if (['bicep_curls', 'lateral_raises'].includes(currentExercise)) {
-                limbSelectionPanel.classList.remove('hidden');
-            } else {
-                limbSelectionPanel.classList.add('hidden');
-            }
-        });
-    });
-
-    limbButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (camera) return;
-            limbSelection = btn.dataset.limb;
-            limbButtons.forEach(b => b.classList.remove('bg-blue-600'));
-            btn.classList.add('bg-blue-600');
-        });
-    });
-
-    // --- Initial State ---
-    const setActiveButton = (selector, dataValue) => {
-        document.querySelectorAll(selector).forEach(b => b.classList.remove('bg-blue-600'));
-        document.querySelector(`${selector}[data-${selector.substring(1, selector.indexOf('-'))}="${dataValue}"]`).classList.add('bg-blue-600');
-    };
-    setActiveButton('[data-exercise]', currentExercise);
-    poseGuideElement.innerHTML = poseGuideSVGs[currentExercise];
-    resetWorkoutState();
-    if (['bicep_curls', 'lateral_raises'].includes(currentExercise)) {
-        limbSelectionPanel.classList.remove('hidden');
-    }
-</script>
-</body>
-</html>
- -->
-
-
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -414,143 +5,230 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Fitness Coach Pro</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        .gradient-bg { background: linear-gradient(135deg, #1f2937, #111827); }
+        :root {
+            --primary-color: #00aaff;
+            --secondary-color: #0077cc;
+            --background-start: #0f2027;
+            --background-end: #2c5364;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --text-color: #e0eafc;
+            --border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        body { 
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--background-start), var(--background-end));
+            color: var(--text-color);
+        }
+
+        header {
+            width: 100%;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 20;
+        }
+        
+        header h1 {
+            font-size: 1.5rem;
+            color: #fff;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        header a {
+            color: #fff;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        header a:hover {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+
         .video-container {
             position: relative;
             width: 100%;
-            max-width: 640px;
-            padding-top: 75%; /* 4:3 Aspect Ratio, will be adjusted by JS */
-            border-radius: 1rem;
+            max-width: 800px;
+            padding-top: 56.25%; /* 16:9 Aspect Ratio */
+            border-radius: 1.5rem;
             overflow: hidden;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
         }
-        #webcam, #output_canvas {
+        #webcam, #output_canvas, #inactive-overlay {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
+        }
+        #webcam, #output_canvas {
             transform: scaleX(-1);
             object-fit: cover;
         }
-        .info-card { background-color: rgba(31, 41, 55, 0.8); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
-        .styled-btn {
-            padding: 0.5rem; border-radius: 0.5rem; font-weight: 600; transition: all 0.2s; border: 2px solid transparent; flex-grow: 1; text-align: center;
+        #inactive-overlay {
+            background: rgba(15, 32, 39, 0.7);
+            backdrop-filter: blur(5px);
         }
-        .styled-btn:not(.bg-blue-600) { background-color: rgba(255, 255, 255, 0.1); }
-        .styled-btn:hover:not(.bg-blue-600) { border-color: #3b82f6; }
+        .info-card { 
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            border-radius: 1.5rem;
+        }
+        .styled-btn {
+            padding: 0.5rem; border-radius: 0.75rem; font-weight: 600; transition: all 0.2s;
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+        }
+        .styled-btn:hover:not(.bg-blue-600) { 
+             border-color: var(--primary-color);
+             background-color: rgba(0, 170, 255, 0.1);
+        }
+         .styled-btn.bg-blue-600 {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
         .input-number {
-            background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.2); border-radius: 0.5rem; text-align: center; font-weight: bold; color: white; width: 100%;
+            background: transparent; 
+            border: 1px solid var(--border-color); 
+            border-radius: 0.75rem; 
+            text-align: center; 
+            font-weight: bold; 
+            color: white; 
+            width: 100%;
         }
         #pose-guide svg { width: 100px; height: 100px; }
         #break-timer-overlay { backdrop-filter: blur(8px); }
         .exercise-category h4 {
-            color: #60a5fa; /* blue-400 */
+            color: var(--primary-color);
             font-weight: 600;
             margin-top: 0.75rem;
             margin-bottom: 0.5rem;
-            border-bottom: 1px solid rgba(255,255,255,0.2);
+            border-bottom: 1px solid var(--border-color);
             padding-bottom: 0.25rem;
         }
     </style>
 </head>
-<body class="gradient-bg text-white flex items-center justify-center min-h-screen p-4">
+<body class="text-white flex items-center justify-center min-h-screen p-4 pt-24">
 
-    <div class="max-w-7xl w-full flex flex-col lg:flex-row items-start justify-center gap-8">
+    <header>
+        <h1><i class="fas fa-dumbbell"></i> AI Fitness Coach Pro</h1>
+        <a href="https://cricpred.onrender.com/" target="_blank">🏏 CricPred Predictor</a>
+    </header>
+
+    <div class="max-w-7xl w-full flex flex-col items-center justify-center gap-6">
         
-        <div class="flex flex-col items-center gap-4 order-2 lg:order-1 w-full lg:max-w-[640px]">
+        <!-- Video Section -->
+        <div class="flex flex-col items-center gap-4 w-full lg:max-w-4xl">
             <div class="video-container">
-                <video id="webcam" autoplay playsinline></video>
+                <video id="webcam" autoplay playsinline class="hidden"></video>
                 <canvas id="output_canvas"></canvas>
+                <div id="inactive-overlay" class="flex flex-col justify-center items-center z-10 text-center p-4">
+                    <i class="fas fa-video text-6xl mb-4 opacity-50"></i>
+                    <h3 class="text-2xl font-bold">Press 'Start AI Coach' to begin your session</h3>
+                    <p class="text-gray-400 mt-2">Make sure you have good lighting and you are fully visible in the frame.</p>
+                </div>
                 <div id="break-timer-overlay" class="absolute inset-0 bg-gray-900 bg-opacity-70 flex-col justify-center items-center z-10 hidden">
-                    <h3 class="text-2xl font-bold text-blue-400">BREAK TIME</h3>
+                    <h3 class="text-2xl font-bold" style="color: var(--primary-color);">BREAK TIME</h3>
                     <p id="break-timer" class="text-8xl font-bold">30</p>
                 </div>
             </div>
-            <button id="startButton" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-transform transform hover:scale-105 shadow-lg w-full">
+            <button id="startButton" class="w-full max-w-sm font-bold py-3 px-6 rounded-xl transition-transform transform hover:scale-105 shadow-lg" style="background-color: var(--primary-color);">
                 Start AI Coach
             </button>
         </div>
 
-        <div class="w-full lg:max-w-md space-y-3 order-1 lg:order-2">
-            <div class="text-center lg:text-left">
-                <h1 class="text-4xl font-bold">AI Fitness Coach Pro</h1>
-                <p class="text-gray-400 mt-1">Plan your workout and let our AI track you.</p>
-            </div>
-            
-            <div class="info-card p-4 rounded-2xl max-h-[40vh] lg:max-h-[50vh] overflow-y-auto">
+        <!-- Stats and Feedback Section -->
+        <div class="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 text-center">
+            <div class="info-card p-4"><p class="text-gray-400">REPS</p><p id="rep-counter" class="text-5xl font-bold">0</p></div>
+            <div class="info-card p-4"><p class="text-gray-400">SETS</p><p id="set-counter" class="text-5xl font-bold">0</p></div>
+            <div class="info-card p-4"><p class="text-gray-400">STAGE</p><p id="stage" class="text-2xl pt-2 font-bold">-</p></div>
+            <div class="info-card p-4 md:col-span-2 lg:col-span-2"><p class="text-gray-400">FEEDBACK</p><p id="feedback" class="text-xl font-semibold mt-1 h-12 flex items-center justify-center">Select an exercise</p></div>
+        </div>
+
+        <!-- Controls Section -->
+        <div id="controls-panel" class="w-full grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="info-card p-4 lg:col-span-1">
                 <h3 class="text-lg font-semibold text-center mb-2">1. Choose Your Exercise</h3>
-                
-                <div class="exercise-category">
-                    <h4>Warm Up</h4>
-                    <div class="flex flex-wrap justify-center gap-2">
-                        <button data-exercise="neck_rolls" class="styled-btn">Neck Rolls</button>
-                        <button data-exercise="shoulder_shrugs" class="styled-btn">Shrugs</button>
-                        <button data-exercise="arm_circles" class="styled-btn">Arm Circles</button>
-                        <button data-exercise="hip_circles" class="styled-btn">Hip Circles</button>
-                        <button data-exercise="cat_cow" class="styled-btn">Cat-Cow</button>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-x-4">
+                    <div class="exercise-category">
+                        <h4>Warm Up</h4>
+                        <div class="flex flex-col gap-2">
+                            <button data-exercise="neck_rolls" class="styled-btn">Neck Rolls</button>
+                            <button data-exercise="shoulder_shrugs" class="styled-btn">Shrugs</button>
+                            <button data-exercise="arm_circles" class="styled-btn">Arm Circles</button>
+                            <button data-exercise="hip_circles" class="styled-btn">Hip Circles</button>
+                            <button data-exercise="cat_cow" class="styled-btn">Cat-Cow</button>
+                        </div>
+                    </div>
+                    <div class="exercise-category">
+                        <h4>Strength</h4>
+                        <div class="flex flex-col gap-2">
+                            <button data-exercise="bicep_curls" class="styled-btn bg-blue-600">Curls</button>
+                            <button data-exercise="lateral_raises" class="styled-btn">Lat Raises</button>
+                            <button data-exercise="squats" class="styled-btn">Squats</button>
+                            <button data-exercise="lunges" class="styled-btn">Lunges</button>
+                            <button data-exercise="push_ups" class="styled-btn">Push-ups</button>
+                            <button data-exercise="sit_ups" class="styled-btn">Sit-ups</button>
+                            <button data-exercise="leg_raises" class="styled-btn">Leg Raises</button>
+                            <button data-exercise="russian_twists" class="styled-btn">Rus. Twists</button>
+                            <button data-exercise="plank" class="styled-btn">Plank</button>
+                        </div>
+                    </div>
+                    <div class="exercise-category">
+                        <h4>Cardio</h4>
+                        <div class="flex flex-col gap-2">
+                            <button data-exercise="high_knees" class="styled-btn">High Knees</button>
+                            <button data-exercise="jumping_jacks" class="styled-btn">Jumping Jacks</button>
+                            <button data-exercise="butt_kicks" class="styled-btn">Butt Kicks</button>
+                            <button data-exercise="burpees" class="styled-btn">Burpees</button>
+                        </div>
                     </div>
                 </div>
+            </div>
 
-                <div class="exercise-category">
-                    <h4>Strength Training</h4>
-                    <div class="flex flex-wrap justify-center gap-2">
-                        <button data-exercise="bicep_curls" class="styled-btn bg-blue-600">Curls</button>
-                        <button data-exercise="lateral_raises" class="styled-btn">Lat Raises</button>
-                        <button data-exercise="squats" class="styled-btn">Squats</button>
-                        <button data-exercise="lunges" class="styled-btn">Lunges</button>
-                        <button data-exercise="push_ups" class="styled-btn">Push-ups</button>
-                        <button data-exercise="sit_ups" class="styled-btn">Sit-ups</button>
-                        <button data-exercise="leg_raises" class="styled-btn">Leg Raises</button>
-                        <button data-exercise="russian_twists" class="styled-btn">Rus. Twists</button>
-                        <button data-exercise="plank" class="styled-btn">Plank</button>
+            <div class="lg:col-span-1 space-y-4">
+                 <div id="limb-selection-panel" class="info-card p-4">
+                    <h3 id="limb-selection-title" class="text-lg font-semibold text-center mb-2">2. Choose Side / Direction</h3>
+                    <div id="limb-buttons-container" class="flex justify-center gap-2">
+                        <!-- Buttons populated by JS -->
                     </div>
                 </div>
-
-                <div class="exercise-category">
-                    <h4>Cardio</h4>
-                    <div class="flex flex-wrap justify-center gap-2">
-                        <button data-exercise="high_knees" class="styled-btn">High Knees</button>
-                        <button data-exercise="jumping_jacks" class="styled-btn">Jumping Jacks</button>
-                        <button data-exercise="butt_kicks" class="styled-btn">Butt Kicks</button>
-                        <button data-exercise="burpees" class="styled-btn">Burpees</button>
+                <div class="info-card p-4">
+                    <h3 class="text-lg font-semibold text-center mb-2">3. Set Your Plan</h3>
+                    <div class="grid grid-cols-3 gap-3 text-center">
+                        <div><label id="reps-label" for="reps-input" class="font-semibold">Reps</label><input type="number" id="reps-input" value="10" class="input-number p-2 mt-1"></div>
+                        <div><label for="sets-input" class="font-semibold">Sets</label><input type="number" id="sets-input" value="3" class="input-number p-2 mt-1"></div>
+                        <div><label for="break-input" class="font-semibold">Break (s)</label><input type="number" id="break-input" value="30" class="input-number p-2 mt-1"></div>
                     </div>
                 </div>
+                <div class="info-card p-4"><h3 class="text-lg font-semibold text-center mb-2">Pose Guide</h3><div id="pose-guide" class="flex justify-center items-center h-28"></div></div>
             </div>
-
-            <div id="limb-selection-panel" class="info-card p-3 rounded-2xl">
-                <h3 id="limb-selection-title" class="text-lg font-semibold text-center mb-2">2. Choose Side / Direction</h3>
-                <div id="limb-buttons-container" class="flex justify-center gap-2">
-                    <button data-limb="left" class="styled-btn bg-blue-600">Left</button>
-                    <button data-limb="right" class="styled-btn">Right</button>
-                    <button data-limb="both" class="styled-btn">Both</button>
-                </div>
-            </div>
-
-            <div class="info-card p-3 rounded-2xl">
-                 <h3 class="text-lg font-semibold text-center mb-2">3. Set Your Plan</h3>
-                 <div class="grid grid-cols-3 gap-3 text-center">
-                     <div><label id="reps-label" for="reps-input" class="font-semibold">Reps</label><input type="number" id="reps-input" value="10" class="input-number p-2 mt-1"></div>
-                     <div><label for="sets-input" class="font-semibold">Sets</label><input type="number" id="sets-input" value="3" class="input-number p-2 mt-1"></div>
-                     <div><label for="break-input" class="font-semibold">Break (s)</label><input type="number" id="break-input" value="30" class="input-number p-2 mt-1"></div>
-                 </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-3">
-                <div class="info-card p-4 rounded-2xl text-center"><p class="text-gray-400">REPS</p><p id="rep-counter" class="text-5xl font-bold">0</p></div>
-                <div class="info-card p-4 rounded-2xl text-center"><p class="text-gray-400">SETS</p><p id="set-counter" class="text-5xl font-bold">0</p></div>
-                <div class="info-card p-4 rounded-2xl text-center"><p class="text-gray-400">STAGE</p><p id="stage" class="text-2xl pt-2 font-bold">-</p></div>
-            </div>
-
-            <div class="info-card p-4 rounded-2xl text-center"><p class="text-gray-400">FEEDBACK</p><p id="feedback" class="text-xl font-semibold mt-1 h-6">Select an exercise</p></div>
-            <div class="info-card p-3 rounded-2xl"><h3 class="text-lg font-semibold text-center mb-2">Pose Guide</h3><div id="pose-guide" class="flex justify-center items-center h-28"></div></div>
         </div>
     </div>
 
@@ -560,6 +238,7 @@
     const canvasElement = document.getElementById('output_canvas');
     const canvasCtx = canvasElement.getContext('2d');
     const startButton = document.getElementById('startButton');
+    const inactiveOverlay = document.getElementById('inactive-overlay');
     const exerciseButtons = document.querySelectorAll('[data-exercise]');
     const limbSelectionPanel = document.getElementById('limb-selection-panel');
     const limbSelectionTitle = document.getElementById('limb-selection-title');
@@ -618,7 +297,7 @@
     function resetWorkoutState() {
         repCounter = 0; setCounter = 0;
         stage = 'START'; leftStage = 'START'; rightStage = 'START';
-        feedbackMessage = 'Get into position';
+        feedbackMessage = 'Select an exercise';
         plankStartTime = 0;
         breakTimerOverlay.style.display = 'none';
         updateUI();
@@ -655,8 +334,11 @@
                 if (camera) {
                     camera.stop();
                     camera = null;
+                    startButton.textContent = 'Start AI Coach';
+                    inactiveOverlay.style.display = 'flex';
+                    videoElement.classList.add('hidden');
+                    canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
                 }
-                startButton.textContent = 'Start AI Coach';
             } else {
                 startBreak();
             }
@@ -879,8 +561,8 @@
         canvasCtx.save();
         canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
         if (results.poseLandmarks) {
-            drawConnectors(canvasCtx, results.poseLandmarks, POSE_CONNECTIONS, { color: '#00B8FF', lineWidth: 2 });
-            drawLandmarks(canvasCtx, results.poseLandmarks, { color: '#FF00A2', lineWidth: 1, radius: 3 });
+            drawConnectors(canvasCtx, results.poseLandmarks, POSE_CONNECTIONS, { color: 'rgba(0, 170, 255, 0.7)', lineWidth: 3 });
+            drawLandmarks(canvasCtx, results.poseLandmarks, { color: 'rgba(224, 234, 252, 0.9)', radius: 3, lineWidth: 1 });
             const handler = exerciseHandlers[currentExercise];
             if(handler) handler(results.poseLandmarks);
         } else { feedbackMessage = 'No person detected'; }
@@ -892,26 +574,43 @@
     // --- Event Listeners ---
     startButton.addEventListener('click', async () => {
         if (camera) {
-            camera.stop(); camera = null; startButton.textContent = 'Start AI Coach'; feedbackElement.textContent = 'Coach is paused.';
+            camera.stop(); 
+            camera = null; 
+            startButton.textContent = 'Start AI Coach'; 
+            feedbackElement.textContent = 'Coach is paused.';
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+            inactiveOverlay.style.display = 'flex';
+            videoElement.classList.add('hidden');
             resetWorkoutState();
         } else {
-            resetWorkoutState();
-            startButton.textContent = 'Starting...'; startButton.disabled = true;
+            resetWorkoutState(); 
+            startButton.textContent = 'Starting...'; 
+            startButton.disabled = true;
+            inactiveOverlay.style.display = 'none';
+            videoElement.classList.remove('hidden');
+
             try {
+                // PERFORMANCE OPTIMIZATION: Request a lower resolution from the camera.
+                // 640x480 is a huge improvement over 1280x720 and is more than enough for accurate pose detection.
                 camera = new Camera(videoElement, {
-                    onFrame: async () => await pose.send({image: videoElement}),
+                    onFrame: async () => {
+                        if(videoElement.videoWidth > 0){
+                           canvasElement.width = videoElement.videoWidth;
+                           canvasElement.height = videoElement.videoHeight;
+                        }
+                        await pose.send({image: videoElement})
+                    },
                     width: 640, height: 480
                 });
-                videoElement.onloadedmetadata = () => {
-                    const aspectRatio = videoElement.videoHeight / videoElement.videoWidth;
-                    document.querySelector('.video-container').style.paddingTop = `${aspectRatio * 100}%`;
-                };
+                
                 await camera.start();
                 startButton.textContent = 'Stop AI Coach';
             } catch (error) {
                 console.error("Failed to start camera:", error);
                 feedbackElement.textContent = 'Could not start camera.';
-                 startButton.textContent = 'Start AI Coach';
+                startButton.textContent = 'Start AI Coach';
+                inactiveOverlay.style.display = 'flex';
+                videoElement.classList.add('hidden');
             } finally {
                 startButton.disabled = false;
             }
@@ -954,7 +653,9 @@
         btn.addEventListener('click', () => {
             if (camera) return;
             currentExercise = btn.dataset.exercise;
-            resetWorkoutState();
+            feedbackMessage = 'Get into position';
+            updateUI();
+            
             exerciseButtons.forEach(b => b.classList.remove('bg-blue-600'));
             btn.classList.add('bg-blue-600');
             poseGuideElement.innerHTML = poseGuideSVGs[currentExercise] || '';
@@ -964,8 +665,22 @@
     });
     
     // --- Initial State ---
-    updateLimbSelectionUI();
-    resetWorkoutState();
+    const initializeApp = () => {
+        const setActiveButton = (selector, dataValue) => {
+            const currentActive = document.querySelector(`${selector}.bg-blue-600`);
+            if(currentActive) currentActive.classList.remove('bg-blue-600');
+            const newActive = document.querySelector(`${selector}[data-exercise="${dataValue}"]`);
+            if(newActive) newActive.classList.add('bg-blue-600');
+        };
+        setActiveButton('[data-exercise]', currentExercise);
+        poseGuideElement.innerHTML = poseGuideSVGs[currentExercise];
+        updateLimbSelectionUI();
+        inactiveOverlay.style.display = 'flex';
+        videoElement.classList.add('hidden');
+        resetWorkoutState();
+    };
+
+    initializeApp();
 
 </script>
 </body>
